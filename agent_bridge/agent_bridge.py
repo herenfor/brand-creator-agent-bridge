@@ -1551,9 +1551,14 @@ def execute_cli(argv: list[str] | None = None) -> int:
             if root_errors.resolve() != default_errors:
                 shutil.copyfile(args.errors, root_errors)
 
+    try:
+        display_report: Path = args.report.resolve().relative_to(REPO_ROOT)
+    except ValueError:
+        display_report = args.report
+
     print(
         f"[agent_bridge] completed: report_items={len(report_items)}, "
-        f"isolated_errors={len(combined_sink.entries)}, report={args.report}"
+        f"isolated_errors={len(combined_sink.entries)}, report={display_report}"
     )
     return 0
 

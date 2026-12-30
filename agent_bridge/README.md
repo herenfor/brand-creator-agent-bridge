@@ -42,7 +42,7 @@ agent_bridge/
 
 ## 3. 运行与验证命令
 
-以下命令均在仓库根目录 `/home/s/projects/应试题目仓库` 执行：
+以下命令均在仓库根目录执行：
 
 ```bash
 # 1. 运行受控工作流 CLI（生成并同步 agent_bridge/{report.md,errors.log} 与根目录同名文件）
@@ -68,7 +68,7 @@ cmp -s report.md agent_bridge/report.md && cmp -s errors.log agent_bridge/errors
 ### CLI 实测输出
 
 ```text
-[agent_bridge] completed: report_items=15, isolated_errors=5, report=/home/s/projects/应试题目仓库/agent_bridge/report.md
+[agent_bridge] completed: report_items=15, isolated_errors=5, report=agent_bridge/report.md
 ```
 
 ### 单元测试实测输出（12/12 通过）
