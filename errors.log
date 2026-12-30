@@ -1,0 +1,5 @@
+[MISSING_FIELD] ref=Malformed Creator Missing ID | code=CREATOR_MISSING_REQUIRED_FIELD | detail=达人记录缺少必填字段(creatorId)，已隔离跳过
+[HTTP_429] ref=screen_quota_exceeded | code=QUOTA_PRECHECK_429 | detail=触发付费搜索/邮箱提取配额预检（并发上限3或60s上限30次），未扣积分，请 45s 后重试
+[HTTP_401_403] ref=neg_304_unauthorized_brand | code=AUTH_OWNERSHIP_403 | detail=服务端身份校验或资源归属校验未通过（上游内部错误正文已剥离）
+[JSON_PARSE_ERROR] ref=invite_results[4] | code=MALFORMED_JSON_ROW | detail=邀请结果行 JSON 解析失败(pos=55)，已隔离该条记录
+[MISSING_FIELD] ref=inv_406_missing_fields | code=INVITE_RESULT_MISSING_FIELD | detail=邀请结果缺少必填字段(creatorId,status)，已隔离跳过

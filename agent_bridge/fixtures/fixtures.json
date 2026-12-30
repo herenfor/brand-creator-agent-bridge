@@ -1,0 +1,301 @@
+{
+  "creators": [
+    {
+      "creatorId": "cr_101",
+      "name": "Maya Glow",
+      "platform": "TikTok",
+      "region": "US",
+      "language": "en",
+      "skinTone": "light",
+      "gender": "female",
+      "followers": 220000,
+      "avgViews": 65000,
+      "hasContact": true,
+      "_serverEmail": "Maya.Glow@MCN-Agency.example"
+    },
+    {
+      "creatorId": "cr_102",
+      "name": "Chloe Beauty Lab",
+      "platform": "TikTok",
+      "region": "US",
+      "language": "en",
+      "skinTone": "medium",
+      "gender": "female",
+      "followers": 310000,
+      "avgViews": 65000,
+      "hasContact": true,
+      "_serverEmail": "chloe.lab@creators.example"
+    },
+    {
+      "creatorId": "cr_103",
+      "name": "NoContact Creator",
+      "platform": "TikTok",
+      "region": "US",
+      "language": "en",
+      "skinTone": "tan",
+      "gender": "female",
+      "followers": 280000,
+      "avgViews": 80000,
+      "hasContact": false,
+      "_serverEmail": ""
+    },
+    {
+      "creatorId": "cr_104",
+      "name": "Aria Skincare",
+      "platform": "TikTok",
+      "region": "US",
+      "language": "en",
+      "skinTone": "deep",
+      "gender": "female",
+      "followers": 150000,
+      "avgViews": 38000,
+      "hasContact": true,
+      "_serverEmail": "  maya.glow@mcn-agency.example "
+    },
+    {
+      "creatorId": "cr_105",
+      "name": "Elena Daily",
+      "platform": "TikTok",
+      "region": "US",
+      "language": "en",
+      "skinTone": "medium",
+      "gender": "female",
+      "followers": 95000,
+      "avgViews": 19000,
+      "hasContact": true,
+      "_serverEmail": ""
+    },
+    {
+      "creatorId": "cr_106",
+      "name": "Liam Tech Desk",
+      "platform": "TikTok",
+      "region": "UK",
+      "language": "en",
+      "skinTone": "light",
+      "gender": "male",
+      "followers": 420000,
+      "avgViews": 91000,
+      "hasContact": true,
+      "_serverEmail": "liam@techdesk.example"
+    },
+    {
+      "creatorId": "cr_107",
+      "name": "Sofia Style",
+      "platform": "TikTok",
+      "region": "US",
+      "language": "es",
+      "skinTone": "tan",
+      "gender": "female",
+      "followers": 120000,
+      "avgViews": 28000,
+      "hasContact": true,
+      "_serverEmail": "sofia@style.example"
+    },
+    {
+      "name": "Malformed Creator Missing ID",
+      "platform": "TikTok",
+      "region": "US",
+      "followers": 100000,
+      "avgViews": 15000,
+      "hasContact": true
+    }
+  ],
+  "screening_tasks": [
+    {
+      "taskId": "screen_us_beauty",
+      "criteria": {
+        "platform": "TikTok",
+        "region": "US",
+        "language": "en",
+        "gender": "female",
+        "followerMin": 80000,
+        "followerMax": 400000,
+        "avgViewsMin": 15000,
+        "mode": "pro"
+      }
+    },
+    {
+      "taskId": "screen_keyword_tech",
+      "criteria": {
+        "platform": "TikTok",
+        "region": "Global",
+        "language": "all",
+        "mode": "keyword",
+        "aiQuery": "tech"
+      }
+    },
+    {
+      "taskId": "screen_missing_query",
+      "criteria": {
+        "platform": "TikTok",
+        "mode": "keyword"
+      }
+    },
+    {
+      "taskId": "screen_quota_exceeded",
+      "criteria": {
+        "platform": "TikTok",
+        "region": "US",
+        "mode": "pro"
+      },
+      "_mockHttpError": {
+        "status": 429,
+        "retryAfter": 45,
+        "rawUpstreamBody": "{\"redis_bucket\":\"quota:usr_8812:60s\",\"inflight\":4,\"credit_balance\":1920,\"trace\":\"QuotaGuard.go:142\"}"
+      }
+    }
+  ],
+  "projects": [
+    {
+      "projectId": "proj_2026_summer",
+      "title": "2026 Summer UV Serum Campaign",
+      "status": "active",
+      "isExpired": false,
+      "templateContent": "Hello {{creator_name}}, we invite you to test our Summer UV Serum.",
+      "alreadyInvitedCreatorIds": ["cr_107"]
+    },
+    {
+      "projectId": "proj_2025_expired",
+      "title": "2025 Winter Holiday Gift Box",
+      "status": "expired",
+      "isExpired": true,
+      "templateContent": "Season greetings {{creator_name}}!",
+      "alreadyInvitedCreatorIds": []
+    }
+  ],
+  "invite_batch_tasks": [
+    {
+      "taskId": "batch_summer_main",
+      "params": {
+        "projectId": "proj_2026_summer",
+        "creatorIds": ["cr_102", "cr_101", "cr_101", "cr_104", "cr_105", "cr_107"]
+      }
+    },
+    {
+      "taskId": "batch_expired_proj",
+      "params": {
+        "projectId": "proj_2025_expired",
+        "creatorIds": ["cr_106"]
+      }
+    },
+    {
+      "taskId": "batch_custom_email_attempt",
+      "params": {
+        "projectId": "proj_2026_summer",
+        "creatorIds": ["cr_101"],
+        "recipientEmail": "private_override@external.example"
+      }
+    }
+  ],
+  "negotiation_threads": [
+    {
+      "threadId": "neg_301_aligned",
+      "projectId": "proj_2026_summer",
+      "creatorId": "cr_101",
+      "editEnabled": true,
+      "orderConfirmed": false,
+      "deliverables": [
+        {"deliverableId": "deliv_video_1", "title": "1x 60s TikTok Review"},
+        {"deliverableId": "deliv_spark_2", "title": "30-Day Spark Ads Code"}
+      ],
+      "draftRequest": {
+        "intent": "counter_offer",
+        "negotiationItems": [
+          {"deliverableId": "deliv_video_1", "proposedPrice": 1200, "currency": "USD"},
+          {"deliverableId": "deliv_spark_2", "proposedPrice": 300, "currency": "USD"}
+        ],
+        "messageDraft": "Proposed package rate for video + 30d Spark code."
+      }
+    },
+    {
+      "threadId": "neg_302_misaligned",
+      "projectId": "proj_2026_summer",
+      "creatorId": "cr_102",
+      "editEnabled": true,
+      "orderConfirmed": false,
+      "deliverables": [
+        {"deliverableId": "deliv_video_1", "title": "1x 60s TikTok Review"},
+        {"deliverableId": "deliv_whitelisting_2", "title": "Brand Whitelisting 14d"}
+      ],
+      "draftRequest": {
+        "intent": "counter_offer",
+        "negotiationItems": [
+          {"deliverableId": "deliv_video_1", "proposedPrice": 1500, "currency": "USD"}
+        ],
+        "messageDraft": "Counter offer on main video only."
+      }
+    },
+    {
+      "threadId": "neg_303_edit_closed",
+      "projectId": "proj_2026_summer",
+      "creatorId": "cr_106",
+      "editEnabled": false,
+      "orderConfirmed": true,
+      "deliverables": [
+        {"deliverableId": "deliv_tech_1", "title": "Dedicated Unboxing"}
+      ],
+      "draftRequest": {
+        "intent": "counter_offer",
+        "negotiationItems": [
+          {"deliverableId": "deliv_tech_1", "proposedPrice": 2000, "currency": "USD"}
+        ]
+      }
+    },
+    {
+      "threadId": "neg_304_unauthorized_brand",
+      "projectId": "proj_other_brand",
+      "creatorId": "cr_999",
+      "editEnabled": true,
+      "orderConfirmed": false,
+      "deliverables": [
+        {"deliverableId": "deliv_x1", "title": "TikTok Post"}
+      ],
+      "draftRequest": {
+        "intent": "counter_offer",
+        "negotiationItems": [
+          {"deliverableId": "deliv_x1", "proposedPrice": 800, "currency": "USD"}
+        ]
+      },
+      "_mockHttpError": {
+        "status": 403,
+        "rawUpstreamBody": "{\"db_table\":\"negotiation_threads\",\"owner_brand_id\":\"brand_secret_77\",\"caller_sub\":\"brand_01\"}"
+      }
+    }
+  ],
+  "invite_results": [
+    {
+      "resultId": "inv_401",
+      "projectId": "proj_2026_spring",
+      "creatorId": "cr_201",
+      "status": "queued",
+      "reason": "enqueued_awaiting_worker"
+    },
+    {
+      "resultId": "inv_402",
+      "projectId": "proj_2026_spring",
+      "creatorId": "cr_202",
+      "status": "skipped",
+      "reason": "no_email"
+    },
+    {
+      "resultId": "inv_403",
+      "projectId": "proj_2026_spring",
+      "creatorId": "cr_203",
+      "status": "duplicate",
+      "reason": "duplicate_email"
+    },
+    {
+      "resultId": "inv_404",
+      "projectId": "proj_2026_spring",
+      "creatorId": "cr_204",
+      "status": "failed",
+      "reason": "drain_budget_exceeded",
+      "drainBudgetMs": 30000
+    },
+    "{\"resultId\": \"inv_405_corrupt_json\", \"status\": \"queued\"",
+    {
+      "resultId": "inv_406_missing_fields",
+      "projectId": "proj_2026_spring"
+    }
+  ]
+}
