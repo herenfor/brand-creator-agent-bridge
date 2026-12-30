@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -177,6 +179,39 @@ def _normalize_server_email(raw_email: Any) -> str:
     return candidate
 
 
+def _parse_non_negative_int(value: Any) -> int | None:
+    """Strictly parse a non-negative integer; rejects Python bool, negatives, and NaN/Inf."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if isinstance(value, float):
+        if not math.isfinite(value) or value < 0 or not value.is_integer():
+            return None
+        return int(value)
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped or not stripped.isdigit():
+            return None
+        return int(stripped)
+    return None
+
+
+def _parse_non_negative_finite_float(value: Any) -> tuple[float | None, str | None]:
+    """Strictly parse a non-negative finite float; rejects bool, NaN, Inf, and negatives."""
+    if isinstance(value, bool):
+        return None, "INVALID_PROPOSED_PRICE"
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None, "INVALID_PROPOSED_PRICE"
+    if not math.isfinite(num):
+        return None, "INVALID_PROPOSED_PRICE"
+    if num < 0:
+        return None, "NEGATIVE_PROPOSED_PRICE"
+    return num, None
+
+
 def _extract_server_email(creator: dict[str, Any]) -> str:
     for key in ("_serverEmail", "serverEmail", "contactEmail", "email"):
         if key in creator and creator[key]:
@@ -283,27 +318,34 @@ def filter_creators(
             if str(raw.get("gender", "")).strip().lower() != str(gender).strip().lower():
                 continue
 
-        try:
-            followers = int(raw["followers"])
-            avg_views = int(raw["avgViews"])
-        except (TypeError, ValueError):
+        followers = _parse_non_negative_int(raw["followers"])
+        avg_views = _parse_non_negative_int(raw["avgViews"])
+        if followers is None or avg_views is None:
             if error_sink is not None:
                 error_sink.record(
                     "MISSING_FIELD",
                     str(raw["creatorId"]),
                     "CREATOR_INVALID_NUMERIC_METRIC",
-                    "达人粉丝量或均播字段类型非法，已隔离跳过",
+                    "达人粉丝量或均播字段非法（拒绝布尔值/负数/非有限数），已隔离跳过",
                 )
             continue
 
-        if follower_min is not None and followers < int(follower_min):
-            continue
-        if follower_max is not None and followers > int(follower_max):
-            continue
-        if avg_views_min is not None and avg_views < int(avg_views_min):
-            continue
-        if avg_views_max is not None and avg_views > int(avg_views_max):
-            continue
+        if follower_min is not None:
+            f_min = _parse_non_negative_int(follower_min)
+            if f_min is None or followers < f_min:
+                continue
+        if follower_max is not None:
+            f_max = _parse_non_negative_int(follower_max)
+            if f_max is None or followers > f_max:
+                continue
+        if avg_views_min is not None:
+            v_min = _parse_non_negative_int(avg_views_min)
+            if v_min is None or avg_views < v_min:
+                continue
+        if avg_views_max is not None:
+            v_max = _parse_non_negative_int(avg_views_max)
+            if v_max is None or avg_views > v_max:
+                continue
 
         if mode == "keyword":
             if ai_query.lower() not in str(raw.get("name", "")).lower():
@@ -593,21 +635,20 @@ def check_negotiation_items(
                 "detail": f"negotiationItems[{idx}] 结构不完整",
             }
         if "proposedPrice" in item:
-            try:
-                price = float(item["proposedPrice"])
-            except (TypeError, ValueError):
-                return {
-                    "aligned": False,
-                    "category": "需补信息",
-                    "code": "INVALID_PROPOSED_PRICE",
-                    "detail": f"negotiationItems[{idx}] 报价金额格式非法",
-                }
-            if price < 0:
+            price, price_err = _parse_non_negative_finite_float(item["proposedPrice"])
+            if price_err == "NEGATIVE_PROPOSED_PRICE":
                 return {
                     "aligned": False,
                     "category": "需补信息",
                     "code": "NEGATIVE_PROPOSED_PRICE",
                     "detail": f"negotiationItems[{idx}] 报价金额不能为负数",
+                }
+            if price_err is not None or price is None:
+                return {
+                    "aligned": False,
+                    "category": "需补信息",
+                    "code": "INVALID_PROPOSED_PRICE",
+                    "detail": f"negotiationItems[{idx}] 报价金额非法（拒绝布尔值/NaN/Inf及非数字类型）",
                 }
             total_proposed += price
         if item.get("currency"):
@@ -645,10 +686,11 @@ def _https_transport(tool_name: str, params: dict[str, Any]) -> dict[str, Any]:
     gateway_token = os.environ.get("AGENT_BRIDGE_GATEWAY_TOKEN", "").strip()
     timeout_ms = int(os.environ.get("AGENT_BRIDGE_TIMEOUT_MS", "5000"))
 
-    if not base_url or not base_url.startswith("https://"):
+    parsed_url = urllib.parse.urlparse(base_url)
+    if parsed_url.scheme != "https" or not parsed_url.netloc:
         raise PermissionBoundaryError(
             "HTTPS_ENDPOINT_NOT_CONFIGURED",
-            "未配置合法的 HTTPS 网关地址 (AGENT_BRIDGE_BASE_URL 须以 https:// 开头)",
+            "未配置合法的 HTTPS 网关地址 (AGENT_BRIDGE_BASE_URL 须为包含有效主机名的 https:// URL)",
         )
     if not gateway_token:
         raise PermissionBoundaryError(
@@ -1111,8 +1153,8 @@ def run_workflow(fixtures: dict[str, Any]) -> tuple[list[ReportItem], ErrorSink]
                 )
             )
         except PermissionBoundaryError as exc:
-            err_type = "HTTP_401_403" if exc.status_code in (401, 403) else "HTTP_401_403"
-            error_sink.record(err_type, task_id, exc.code, exc.safe_message)
+            if exc.status_code in (401, 403):
+                error_sink.record("HTTP_401_403", task_id, exc.code, exc.safe_message)
             report_items.append(
                 ReportItem(
                     object_id=obj_id,
@@ -1147,6 +1189,8 @@ def run_workflow(fixtures: dict[str, Any]) -> tuple[list[ReportItem], ErrorSink]
                 ready_ids = [r["creatorId"] for r in rows if r["status"] == "planned_queue"]
                 skipped_rows = [f"{r['creatorId']}:{r['reason']}" for r in rows if r["status"] == "skipped"]
                 dup_rows = [f"{r['creatorId']}:{r['reason']}" for r in rows if r["status"] == "duplicate"]
+                failed_rows = [f"{r['creatorId']}:{r['reason']}" for r in rows if r["status"] == "failed"]
+                failed_suffix = f", failed=[{','.join(failed_rows)}]" if failed_rows else ""
 
                 if ready_ids:
                     report_items.append(
@@ -1163,7 +1207,7 @@ def run_workflow(fixtures: dict[str, Any]) -> tuple[list[ReportItem], ErrorSink]
                                         f"planned_queue={summary.get('planned_queue', 0)} ({','.join(ready_ids)}), "
                                         f"uniqueValidEmails={plan['uniqueValidEmailCount']}/200, "
                                         f"skipped=[{','.join(skipped_rows) or 'none'}]（均未发信）, "
-                                        f"duplicate=[{','.join(dup_rows) or 'none'}]（均未发信）"
+                                        f"duplicate=[{','.join(dup_rows) or 'none'}]（均未发信）{failed_suffix}"
                                     ),
                                 }
                             ],
@@ -1192,6 +1236,23 @@ def run_workflow(fixtures: dict[str, Any]) -> tuple[list[ReportItem], ErrorSink]
                             recommended_next_action="该批次无有效可入队达人（如项目已过期或全部去重跳过，均未发信）；请人工确认并更换有效项目或达人。",
                         )
                     )
+            elif b_status == "project_not_found":
+                report_items.append(
+                    ReportItem(
+                        object_id=obj_id,
+                        category="需补信息",
+                        confidence=0.98,
+                        blockers=[{"code": "PROJECT_NOT_FOUND", "retryable": False}],
+                        evidence=[
+                            {
+                                "source": "plan_invite_batch",
+                                "refId": task_id,
+                                "fact": f"projectId={plan.get('projectId', '')} 在服务端不存在（未建批、未发信）",
+                            }
+                        ],
+                        recommended_next_action="请核对并提供有效的服务端 projectId 后重新规划邀请批次。",
+                    )
+                )
         except PermissionBoundaryError as exc:
             if exc.status_code in (401, 403):
                 error_sink.record("HTTP_401_403", task_id, exc.code, exc.safe_message)
